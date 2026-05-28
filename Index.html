@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>अंश दर्ज आख्या</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --ink: #1a1209;
+    --rule: #8b7355;
+    --paper: #fdf8f0;
+    --paper-dark: #f5edd8;
+    --accent: #5c3d11;
+    --muted: #9e8c74;
+    --border: #c8b89a;
+    --highlight: #fff3cd;
+    --btn-bg: #3d2b0f;
+    --btn-hover: #5c3d11;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #e8e0d0;
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .toolbar-title {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 13px;
+    color: #5c3d11;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-right: auto;
+    background: rgba(255,255,255,0.6);
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--btn-bg);
+    color: #fff8ee;
+    box-shadow: 0 2px 6px rgba(61,43,15,0.3);
+  }
+  .btn-primary:hover { background: var(--btn-hover); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.8);
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: white; }
+
+  .btn-danger {
+    background: #8b2020;
+    color: white;
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .btn-danger:hover { background: #a02525; }
+
+  /* Paper document */
+  .paper {
+    width: 100%;
+    max-width: 820px;
+    background: var(--paper);
+    border-radius: 2px;
+    box-shadow:
+      0 1px 3px rgba(0,0,0,0.12),
+      0 4px 16px rgba(0,0,0,0.12),
+      0 8px 32px rgba(0,0,0,0.08),
+      inset 0 0 0 1px rgba(200,184,154,0.4);
+    padding: 60px 70px 70px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Subtle paper texture lines */
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      transparent,
+      transparent 27px,
+      rgba(139, 115, 85, 0.06) 27px,
+      rgba(139, 115, 85, 0.06) 28px
+    );
+    pointer-events: none;
+  }
+
+  /* Red margin line */
+  .paper::after {
+    content: '';
+    position: absolute;
+    left: 68px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(180, 80, 60, 0.2);
+    pointer-events: none;
+  }
+
+  /* Header */
+  .doc-header {
+    text-align: center;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--rule);
+    position: relative;
+  }
+
+  .doc-header::after {
+    content: '';
+    display: block;
+    width: 60%;
+    height: 1px;
+    background: var(--rule);
+    margin: 6px auto 0;
+    opacity: 0.4;
+  }
+
+  .doc-title {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .doc-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+
+  /* Salutation */
+  .salutation {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+
+  /* Body text */
+  .body-text {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 15px;
+    line-height: 2;
+    color: var(--ink);
+    text-align: justify;
+    margin-bottom: 24px;
+  }
+
+  /* Inline editable fields */
+  .field {
+    display: inline-block;
+    border: none;
+    border-bottom: 1.5px solid var(--rule);
+    background: transparent;
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+    padding: 1px 4px;
+    min-width: 80px;
+    outline: none;
+    transition: border-color 0.2s, background 0.15s;
+    vertical-align: baseline;
+  }
+  .field:focus {
+    border-bottom-color: #3d2b0f;
+    background: var(--highlight);
+    border-radius: 2px 2px 0 0;
+  }
+  .field[data-hint]:empty:not(:focus)::before {
+    content: attr(data-hint);
+    color: var(--muted);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* Table section */
+  .table-section {
+    margin: 24px 0;
+    position: relative;
+  }
+
+  .table-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  table.main-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px;
+    border: 2px solid var(--rule);
+  }
+
+  table.main-table th {
+    background: var(--paper-dark);
+    color: var(--accent);
+    font-weight: 700;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    text-align: center;
+    font-family: 'Noto Sans Devanagari', sans-serif;
+  }
+
+  table.main-table td {
+    border: 1px solid var(--border);
+    padding: 0;
+    vertical-align: middle;
+  }
+
+  /* Serial number column */
+  td.serial {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--paper-dark);
+    width: 42px;
+    font-weight: 600;
+    padding: 8px 4px;
+  }
+
+  td input.cell-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px;
+    color: var(--ink);
+    padding: 9px 10px;
+    outline: none;
+    transition: background 0.15s;
+  }
+  td input.cell-input:focus {
+    background: var(--highlight);
+  }
+
+  /* Total row */
+  tr.total-row td {
+    background: var(--paper-dark);
+    font-weight: 700;
+    border-top: 2px solid var(--rule);
+  }
+  tr.total-row td.total-label {
+    text-align: center;
+    color: var(--accent);
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 13px;
+    padding: 10px;
+  }
+  tr.total-row td input.cell-input {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Auto-total field */
+  #totalRakba {
+    background: var(--paper-dark);
+    cursor: default;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Action row */
+  tr.action-row td {
+    border: none;
+    padding: 6px 4px 0;
+    background: transparent;
+  }
+
+  /* Table controls */
+  .table-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+
+  /* Row delete button */
+  .row-delete {
+    width: 26px;
+    height: 26px;
+    background: #c8b89a;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    color: #5c3d11;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    margin: auto;
+  }
+  .row-delete:hover { background: #b22222; color: white; }
+
+  /* Closing text */
+  .closing-text {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 15px;
+    line-height: 2;
+    color: var(--ink);
+    text-align: justify;
+    margin: 24px 0;
+  }
+
+  /* Signature block */
+  .signature-block {
+    margin-top: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 18px;
+  }
+
+  .sig-line {
+    text-align: right;
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 15px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .sig-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 2px;
+    font-weight: 400;
+  }
+
+  .sig-field-block {
+    text-align: right;
+    margin-top: 8px;
+  }
+
+  .sig-field-block .field {
+    text-align: right;
+  }
+
+  /* Edit mode badge */
+  .edit-badge {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: #2d6a2d;
+    color: #e0ffe0;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  /* Print styles */
+  @media print {
+    body { background: white; padding: 0; }
+    .toolbar, .table-controls, .row-delete, .edit-badge, .action-row { display: none !important; }
+    .paper { box-shadow: none; max-width: 100%; padding: 30px 40px; }
+    .paper::before, .paper::after { display: none; }
+    .field { border-bottom-color: #999; color: #333; }
+    td input.cell-input { color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<div class="edit-badge">✎ संपादन मोड</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-title">अंश दर्ज आख्या — संपादन योग्य दस्तावेज़</div>
+  <button class="btn btn-secondary" onclick="window.print()">🖨️ Print</button>
+  <button class="btn btn-primary" onclick="exportPDF()">📄 PDF Export</button>
+</div>
+
+<!-- Document Paper -->
+<div class="paper" id="doc">
+
+  <div class="doc-header">
+    <div class="doc-title">अंश दर्ज आख्या</div>
+    <div class="doc-subtitle">राजस्व विभाग — उत्तर प्रदेश</div>
+  </div>
+
+  <div class="salutation">महोदय</div>
+
+  <div class="body-text">
+    सादर अबगत कराना है कि
+    <input class="field" id="f-name" type="text" placeholder="नाम/विवरण यहाँ लिखें" style="min-width:200px;" />
+    तहसील
+    <input class="field" id="f-tehsil" type="text" value="बिलारी" style="min-width:80px;" />
+    जिला
+    <input class="field" id="f-district" type="text" value="मुरादाबाद" style="min-width:100px;" />
+    के राजस्व अभिलेखो उद्धरण खतौनी के गाटा संख्या
+    <input class="field" id="f-gata" type="text" placeholder="गाटा सं०" style="min-width:60px;" />
+    रक्बा
+    <input class="field" id="f-rakba" type="text" placeholder="रक्बा" style="min-width:70px;" />
+    हे0 पर अंकित सहखातेदारो के अंश विभाजित नहीं हैं जिस कारण सहखातेदारो की फार्मर रजिस्ट्री नही हो पा रही है।
+  </div>
+
+  <!-- Table -->
+  <div class="table-section">
+    <div class="table-label">सहखातेदारों का विवरण</div>
+    <table class="main-table" id="mainTable">
+      <thead>
+        <tr>
+          <th style="width:42px;">क्र०</th>
+          <th>सहखातेदार का नाम</th>
+          <th>अंश</th>
+          <th style="width:130px;">रक्बा (हे०)</th>
+          <th style="width:36px;" class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- Rows added by JS -->
+      </tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td colspan="2" style="border:none; background:transparent;"></td>
+          <td class="total-label">कुल रक्बा</td>
+          <td><input class="cell-input" id="totalRakba" type="text" placeholder="0.0000" readonly tabindex="-1" /></td>
+          <td class="no-print" style="border:none; background:transparent;"></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="table-controls">
+      <button class="btn btn-secondary" onclick="addRow()">➕ पंक्ति जोड़ें</button>
+      <span style="font-size:12px; color:var(--muted);">पंक्ति हटाने के लिए ✕ बटन दबाएं</span>
+    </div>
+  </div>
+
+  <div class="closing-text">
+    अत: उक्त अनुसार सहखातेदारो के अंश उत्तर प्रदेश राज्स्व संहिता 2006 कि धारा 38(6) के अंतर्गत दर्ज किये जाने हेतु आख्या सेवा मे सादर प्रेषित है।
+  </div>
+
+  <!-- Signature block -->
+  <div class="signature-block">
+    <div class="sig-line">
+      <div class="sig-label">हस्ताक्षर</div>
+      ह0 लेखपाल
+    </div>
+    <div class="sig-field-block">
+      <div class="sig-label">क्षेत्र</div>
+      <input class="field" id="f-kshetra" type="text" placeholder="क्षेत्र का नाम" style="min-width:180px; text-align:right;" />
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let rowCount = 0;
+
+  function calcTotal() {
+    let sum = 0;
+    document.querySelectorAll('#tableBody tr').forEach(tr => {
+      const rakbaInput = tr.querySelectorAll('input.cell-input')[2];
+      if (rakbaInput) {
+        const val = parseFloat(rakbaInput.value.trim());
+        if (!isNaN(val)) sum += val;
+      }
+    });
+    const totalField = document.getElementById('totalRakba');
+    totalField.value = sum > 0 ? sum.toFixed(4) : '';
+  }
+
+  function addRow() {
+    rowCount++;
+    const tbody = document.getElementById('tableBody');
+    const tr = document.createElement('tr');
+    tr.id = 'row-' + rowCount;
+    tr.innerHTML = `
+      <td class="serial">${rowCount}</td>
+      <td><input class="cell-input" type="text" placeholder="नाम लिखें..." /></td>
+      <td><input class="cell-input" type="text" placeholder="अंश लिखें..." /></td>
+      <td><input class="cell-input rakba-input" type="text" placeholder="0.0000" inputmode="decimal" /></td>
+      <td class="no-print" style="text-align:center; width:36px; border:1px solid var(--border);">
+        <button class="row-delete" onclick="deleteRow(${rowCount})" title="पंक्ति हटाएं">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    // Attach live calculation to rakba input
+    tr.querySelector('.rakba-input').addEventListener('input', calcTotal);
+    tr.querySelector('input').focus();
+    renumberRows();
+  }
+
+  function deleteRow(id) {
+    const row = document.getElementById('row-' + id);
+    if (row) row.remove();
+    renumberRows();
+    calcTotal();
+  }
+
+  function renumberRows() {
+    const rows = document.querySelectorAll('#tableBody tr');
+    rows.forEach((tr, i) => {
+      const serial = tr.querySelector('.serial');
+      if (serial) serial.textContent = i + 1;
+    });
+  }
+
+  // Init with 4 rows
+  for (let i = 0; i < 4; i++) addRow();
+
+  // PDF Export using html2canvas + jsPDF
+  async function exportPDF() {
+    const btn = event.target;
+    btn.textContent = '⏳ बनाया जा रहा है...';
+    btn.disabled = true;
+
+    // Hide non-print elements
+    document.querySelectorAll('.no-print, .table-controls, .row-delete').forEach(el => el.style.display = 'none');
+
+    try {
+      const doc = document.getElementById('doc');
+      const canvas = await html2canvas(doc, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#fdf8f0',
+        logging: false,
+        width: doc.scrollWidth,
+        height: doc.scrollHeight
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.97);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+
+      let y = 0;
+      while (y < imgH) {
+        if (y > 0) pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, -y, imgW, imgH);
+        y += pageH;
+      }
+
+      pdf.save('ansh_darj_aakhya.pdf');
+    } catch (e) {
+      alert('PDF बनाने में समस्या आई। कृपया Print > Save as PDF विकल्प उपयोग करें।');
+    }
+
+    // Restore
+    document.querySelectorAll('.no-print, .table-controls').forEach(el => el.style.display = '');
+    document.querySelectorAll('.row-delete').forEach(el => el.style.display = 'flex');
+    btn.textContent = '📄 PDF Export';
+    btn.disabled = false;
+  }
+</script>
+</body>
+</html>
